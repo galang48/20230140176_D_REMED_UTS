@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibraryGeo — Nexus</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Admin Tabs specific styles */
+        .admin-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: rgba(0,0,0,0.2);
+            padding: 5px;
+            border-radius: 12px;
+        }
+        .admin-tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            transition: 0.3s;
+        }
+        .admin-tab-btn.active {
+            background: var(--glass-surface);
+            color: var(--accent-cyan);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .admin-panel {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .admin-panel.active {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        /* Role Switcher Styles */
+        .role-switcher {
+            margin-bottom: 20px;
+            padding: 0 10px;
+        }
+        .role-select {
+            width: 100%;
+            background: var(--glass-surface);
+            border: 1px solid var(--glass-border);
+            color: var(--accent-cyan);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            cursor: pointer;
+            outline: none;
+        }
+        .role-select:hover {
+            border-color: var(--accent-cyan);
+        }
+        .nav-btn.hidden-role {
+            display: none !important;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <div class="ambient-light"></div>
+    <div class="noise-overlay"></div>
+    <div id="toast-container"></div>
+
+    <div class="app-shell">
+        <!-- SIDEBAR -->
+        <aside class="sidebar glass-panel">
+            <div class="sidebar-head">
+                <div class="brand">
+                    <div class="brand-logo">
+                        <i data-lucide="hexagon"></i>
+                    </div>
+                    <div class="brand-text">
+                        <h1>NEO<span>LIB</span></h1>
+                        <span class="badge">v2.0 PRE-ALPHA</span>
+                    </div>
+                </div>
+                
+                <!-- ROLE SWITCHER -->
+                <div class="role-switcher">
+                    <select id="roleSelect" class="role-select" onchange="changeRole()">
+                        <option value="public">Role: Public</option>
+                        <option value="user">Role: User</option>
+                        <option value="admin" selected>Role: Admin</option>
+                    </select>
+                </div>
+            </div>
+
+            <nav class="nav-links">
+                <button onclick="switchView('books')" class="nav-btn active" data-target="books" data-allowed="public,user,admin">
+                    <i data-lucide="book-open"></i>
+                    <span>Catalog</span>
+                    <div class="indicator"></div>
+                </button>
+                <button onclick="switchView('borrow')" class="nav-btn" data-target="borrow" data-allowed="user">
+                    <i data-lucide="radar"></i>
+                    <span>GeoTrace</span>
+                    <div class="indicator"></div>
+                </button>
+                <button onclick="switchView('admin')" class="nav-btn" data-target="admin" data-allowed="admin">
+                    <i data-lucide="cpu"></i>
+                    <span>Admin Node</span>
+                    <div class="indicator"></div>
+                </button>
+                <button onclick="switchView('api')" class="nav-btn" data-target="api" data-allowed="public,user,admin">
+                    <i data-lucide="webhook"></i>
+                    <span>Live Logs</span>
+                    <div class="indicator"></div>
+                </button>
+            </nav>
+            
+            <div class="sidebar-foot">
+                <div class="server-status">
+                    <span class="status-dot"></span>
+                    <span>System Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN AREA -->
+        <main class="main-view">
+            <header class="top-nav">
+                <div class="breadcrumbs">
+                    <span class="muted">System</span> 
+                    <span class="divider">/</span> 
+                    <span id="pageTitle" class="bright">Catalog</span>
+                </div>
+                <div class="profile-pill glass-panel">
+                    <span class="avatar">HP</span>
+                    <span id="currentRole" class="role">Admin</span>
+                </div>
+            </header>
+
+            <div class="content-container">
+                
+                <!-- VIEW 1: CATALOG -->
+                <section id="books" class="view-section active">
+                    <div class="view-header">
+                        <h2><i data-lucide="database"></i> Repository Catalog</h2>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="input-group" style="margin-bottom: 0; width: 150px;">
+                                <input id="searchId" placeholder="Book ID" style="padding: 10px; font-size: 0.85rem;">
+                            </div>
+                            <button onclick="lookupBook()" class="action-btn">
+                                <i data-lucide="search"></i> Lookup
+                            </button>
+                            <button onclick="loadBooks()" class="action-btn">
+                                <i data-lucide="refresh-ccw"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="card glass-panel tilt-card tall-view" data-tilt>
+                        <div class="card-glow"></div>
+                        <div class="card-body">
+                            <div class="console-output full-height">
+                                <div class="scan-line"></div>
+                                <pre id="booksOut">> System ready.
+> Waiting for query...</pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 2: GEO BORROW -->
+                <section id="borrow" class="view-section hidden">
+                     <div class="view-header">
+                        <h2><i data-lucide="locate-fixed"></i> Geo-Tagging</h2>
+                    </div>
+
+                    <div class="center-stage">
+                        <div class="card glass-panel tilt-card focus-card" data-tilt>
+                            <div class="card-glow"></div>
+                            <div class="card-head">
+                                <h3>Active Triangulation</h3>
+                            </div>
+                            <div class="card-body controls">
+                                <div class="input-group">
+                                    <label>USER_ID</label>
+                                    <input id="userId" value="1" type="number">
+                                </div>
+                                <div class="input-group">
+                                    <label>ASSET_ID</label>
+                                    <input id="bookId" value="1" type="number">
+                                </div>
+                                <div class="coords-row">
+                                    <div class="input-group">
+                                        <label>LAT</label>
+                                        <input id="lat" placeholder="00.0000">
+                                    </div>
+                                    <div class="input-group">
+                                        <label>LON</label>
+                                        <input id="lon" placeholder="00.0000">
+                                    </div>
+                                </div>
+                                <div class="btn-row">
+                                    <button class="btn primary" onclick="borrow()">EXECUTE</button>
+                                    <button class="btn secondary" onclick="useGeo()"><i data-lucide="satellite"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 3: ADMIN -->
+                <section id="admin" class="view-section hidden">
+                    <div class="view-header">
+                        <h2><i data-lucide="file-plus"></i> Ingest Operation</h2>
+                    </div>
+
+                    <div class="center-stage">
+                        <div class="card glass-panel tilt-card focus-card" data-tilt>
+                            <div class="card-glow"></div>
+                            <div class="card-head">
+                                <h3>Data Management</h3>
+                            </div>
+                            <!-- Admin Tabs -->
+                            <div class="admin-tabs">
+                                <button onclick="switchAdminTab('create')" class="admin-tab-btn active" data-admin-tab="create">INGEST</button>
+                                <button onclick="switchAdminTab('update')" class="admin-tab-btn" data-admin-tab="update">MODIFY</button>
+                                <button onclick="switchAdminTab('delete')" class="admin-tab-btn" data-admin-tab="delete">PURGE</button>
+                            </div>
+
+                            <div class="card-body controls">
+                                
+                                <!-- CREATE PANEL -->
+                                <div id="panel-create" class="admin-panel active">
+                                    <div class="input-group">
+                                        <input id="title" placeholder="TITLE">
+                                    </div>
+                                    <div class="input-group">
+                                        <input id="author" placeholder="AUTHOR">
+                                    </div>
+                                    <div class="input-group">
+                                        <input id="stock" type="number" placeholder="QTY">
+                                    </div>
+                                    <button class="btn full" onclick="addBook()">COMMIT RECORD</button>
+                                </div>
+
+                                <!-- UPDATE PANEL -->
+                                <div id="panel-update" class="admin-panel">
+                                    <div class="input-group">
+                                        <input id="updateId" type="number" placeholder="TARGET ID (Required)">
+                                    </div>
+                                    <div class="input-group">
+                                        <input id="updateTitle" placeholder="NEW TITLE">
+                                    </div>
+                                    <div class="input-group">
+                                        <input id="updateAuthor" placeholder="NEW AUTHOR">
+                                    </div>
+                                    <div class="input-group">
+                                        <input id="updateStock" type="number" placeholder="NEW QTY">
+                                    </div>
+                                    <button class="btn primary" onclick="updateBook()">UPDATE DATA</button>
+                                </div>
+
+                                <!-- DELETE PANEL -->
+                                <div id="panel-delete" class="admin-panel">
+                                    <div class="input-group">
+                                        <input id="deleteId" type="number" placeholder="TARGET ID to PURGE">
+                                    </div>
+                                    <button class="btn full" style="background:#ef4444; box-shadow:0 4px 12px rgba(239,68,68,0.3);" onclick="deleteBook()">⚠️ CONFIRM PURGE</button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- VIEW 4: API LOGS -->
+                <section id="api" class="view-section hidden">
+                    <div class="view-header">
+                        <h2><i data-lucide="terminal-square"></i> Live Network Logs</h2>
+                    </div>
+
+                    <div class="card glass-panel tilt-card tall-view" data-tilt>
+                         <div class="card-glow"></div>
+                        <div class="card-body">
+                            <div class="console-output full-height">
+                                <pre id="resOut">> Listening on port 3000...</pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="app.js"></script>
+    <script>
+        lucide.createIcons();
+        
+        // --- ROLE FILTER LOGIC ---
+        function changeRole() {
+            const role = document.getElementById('roleSelect').value;
+            const buttons = document.querySelectorAll('.nav-btn');
+            const currentRoleDisplay = document.getElementById('currentRole');
+            
+            // Update display
+            currentRoleDisplay.innerText = role.charAt(0).toUpperCase() + role.slice(1);
+            
+            let firstVisible = null;
+
+            buttons.forEach(btn => {
+                const allowed = btn.dataset.allowed;
+                if(allowed && allowed.includes(role)) {
+                    btn.classList.remove('hidden-role');
+                    if(!firstVisible) firstVisible = btn.dataset.target;
+                } else {
+                    btn.classList.add('hidden-role');
+                }
+            });
+
+            // Redirect if current view is now hidden
+            const activeBtn = document.querySelector('.nav-btn.active');
+            if(activeBtn && activeBtn.classList.contains('hidden-role')) {
+                if(firstVisible) switchView(firstVisible);
+            }
+        }
+
+        // Initialize Role
+        changeRole();
+
+        // --- ADMIN TABS LOGIC ---
+        window.switchAdminTab = function(tabName) {
+            document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`button[data-admin-tab="${tabName}"]`).classList.add('active');
+
+            document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(`panel-${tabName}`).classList.add('active');
+        }
+
+        // --- 3D TILT EFFECT & NAVIGATION ---
+        window.switchView = function(viewId) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            const btn = document.querySelector(`button[data-target="${viewId}"]`);
+            if(btn) btn.classList.add('active');
+
+            const titleMap = {
+                'books': 'Catalog',
+                'borrow': 'GeoTrace',
+                'admin': 'Admin Node',
+                'api': 'Live Logs'
+            };
+            document.getElementById('pageTitle').innerText = titleMap[viewId] || 'System';
+
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('active');
+            });
+
+            const target = document.getElementById(viewId);
+            if(target) {
+                target.classList.remove('hidden');
+                target.classList.add('active');
+            }
+        }
+        
+        const cards = document.querySelectorAll('.tilt-card');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -3; 
+                const rotateY = ((x - centerX) / centerX) * 3;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.01, 1.01, 1.01)`;
+                
+                const glow = card.querySelector('.card-glow');
+                if(glow) glow.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.08) 0%, transparent 60%)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+                const glow = card.querySelector('.card-glow');
+                if(glow) glow.style.background = 'transparent';
+            });
+        });
+    </script>
+</body>
+</html>
