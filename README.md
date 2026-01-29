@@ -1,4 +1,32 @@
-## 
+# Test Endpoint API
+# 1. Public
+- ![Melihat semua buku](ss/get_public.png)
+- ![Melihat detail id buku](ss/detail_id_public.png)
+
+# 2. Admin
+- ![Admin create](ss/create.png)
+- ![Admin update](ss/update.png)
+- ![Admin delete](ss/delete.png)
+
+# 3. User
+- ![Minjam buku](ss/minjam_buku.png)
+
+# Tampilan Web
+# 1. Public
+- ![Melihat semua buku web](ss/get_public_web.png)
+- ![Melihat detail id buku web](ss/detail_id_web.png)
+
+# 2. Admin
+- ![Admin create web](ss/create_web.png)
+- ![Admin update web](ss/update_web.png)
+- ![Admin delete web](ss/delete_web.png)
+
+# 3. User
+- ![Minjam buku web](ss/minjam_buku_web.png)
+
+# Struktur Database
+- ![Table_books](ss/table_book.png)
+- ![Table_borrowlogs](ss/table_borrow.png)
 
 # Sistem Perpustakaan dengan Geolokasi
 
